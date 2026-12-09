@@ -1,0 +1,13 @@
+# Image unique de Pulmo : serveur, entraînement, MLflow, Prefect et DVC.
+tensorflow[and-cuda]==2.21.0
+keras==3.13.2
+fastapi==0.115.6
+uvicorn==0.34.0
+pillow
+opencv-python-headless
+scikit-learn
+onnx
+onnxruntime
+mlflow>=3,<4
+prefect>=3,<4
+dvc>=3,<4

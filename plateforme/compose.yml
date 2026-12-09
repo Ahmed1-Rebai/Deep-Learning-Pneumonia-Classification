@@ -1,0 +1,87 @@
+# Pulmo sous Docker : 4 services, une seule image (docker/Dockerfile).
+# À lancer avec `bash plateforme/docker.sh` (il renseigne PROJET et UTILISATEUR).
+#
+#   api         http://localhost:8000   la plateforme (FastAPI, inférence ONNX Runtime sur CPU)
+#   mlflow      http://localhost:5000   suivi des entraînements + registre (champion / challenger)
+#   prefect     http://localhost:4200   orchestration : le flux de réentraînement, étape par étape
+#   entraineur  (pas de port)           agent Prefect avec la carte graphique : exécute le flux
+#
+# Le dépôt est monté au même chemin que sur la machine : la base, les radios et les modèles
+# sont les mêmes fichiers qu'en mode sans Docker.
+x-pulmo: &pulmo
+  image: pulmo:latest
+  build: ./docker
+  user: "${UTILISATEUR}"
+  working_dir: ${PROJET}/plateforme
+  volumes:
+    - ${PROJET}:${PROJET}
+  restart: "no"       # rien ne redémarre tout seul : on relance avec docker.sh
+
+x-env: &env
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  PREFECT_API_URL: http://prefect:4200/api
+  PREFECT_HOME: ${PROJET}/plateforme/mlops/prefect
+  PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+  MLFLOW_DISABLE_TELEMETRY: "true"
+  DO_NOT_TRACK: "true"
+  DVC_NO_ANALYTICS: "1"
+  LOGNAME: pulmo
+  PULMO_FUSEAU: ${PULMO_FUSEAU:-UTC}      # heure affichée par Pulmo (les conteneurs restent en UTC)
+  PULMO_SEUIL_REENTRAINEMENT: ${PULMO_SEUIL_REENTRAINEMENT:-200}
+
+services:
+  mlflow:
+    <<: *pulmo
+    environment: *env
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:///${PROJET}/plateforme/mlops/mlflow/mlflow.db
+      --artifacts-destination ${PROJET}/plateforme/mlops/mlflow/artefacts
+      --allowed-hosts "mlflow:5000,localhost:5000,127.0.0.1:5000"
+    ports: ["127.0.0.1:5000:5000"]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:5000/health"]
+      interval: 5s
+      retries: 30
+
+  prefect:
+    <<: *pulmo
+    environment:
+      <<: *env
+      PREFECT_UI_API_URL: http://localhost:4200/api
+      PREFECT_UI_STATIC_DIRECTORY: ${PROJET}/plateforme/mlops/prefect/interface     # dossier inscriptible pour l'interface
+      PREFECT_MEMO_STORE_PATH: ${PROJET}/plateforme/mlops/prefect/memo_store.toml
+      PREFECT_SERVER_UI_SHOW_PROMOTIONAL_CONTENT: "false"
+    command: prefect server start --host 0.0.0.0 --port 4200
+    ports: ["127.0.0.1:4200:4200"]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:4200/api/health"]
+      interval: 5s
+      retries: 30
+
+  entraineur:
+    <<: *pulmo
+    environment: *env
+    command: sh -c "python mlops_synchroniser.py && exec python flux.py"
+    depends_on:
+      mlflow: {condition: service_healthy}
+      prefect: {condition: service_healthy}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  api:
+    <<: *pulmo
+    environment:
+      <<: *env
+      PULMO_DEMO: "1"
+      PULMO_HOTE: 0.0.0.0
+      CUDA_VISIBLE_DEVICES: "-1"
+    command: python app.py
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      prefect: {condition: service_healthy}

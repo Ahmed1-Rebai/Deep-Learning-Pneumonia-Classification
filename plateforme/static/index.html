@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulmo · aide à la lecture des radiographies</title>
+<style>
+:root{
+  --fond:#F6F4EF; --carte:#FFFFFF; --encre:#1C2A27; --doux:#5E6C68; --trait:#E4E0D8;
+  --vert:#0B7A65; --vert-clair:#DDF0EB; --orange:#C2541A; --orange-clair:#FBE6D8;
+  --film:#0E1413; --ombre:0 1px 2px rgba(28,42,39,.06), 0 8px 24px rgba(28,42,39,.06);
+  --nav:#FBFAF7; --creux:#ECE8E0; --vert-fonce:#075E4E; --orange-fonce:#8F3C10; --rouge:#B3372F;
+}
+body.sombre{
+  --fond:#0D1412; --carte:#161F1D; --encre:#E9F0ED; --doux:#93A29D; --trait:#26322F;
+  --vert:#3CC7A8; --vert-clair:#143A33; --orange:#F2884F; --orange-clair:#45281B;
+  --ombre:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+  --nav:#111917; --creux:#222D2A; --vert-fonce:#8FE3D0; --orange-fonce:#FFC2A1; --rouge:#FF7B6E;
+}
+body,nav,.carte,.vignette{transition:background-color .35s, color .35s, border-color .35s}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fond);color:var(--encre);display:flex}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:15px;margin:0 0 12px;color:var(--doux);font-weight:600}
+p{margin:0}
+.doux{color:var(--doux)}
+
+/* Barre de gauche */
+nav{width:232px;flex:none;padding:26px 16px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--trait);background:var(--nav)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;padding:0 10px 22px}
+.logo svg{width:30px;height:30px}
+nav button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 12px;border-radius:10px;text-align:left;font-weight:500}
+nav button:hover{background:var(--creux)}
+nav button.ici{background:var(--encre);color:var(--fond)}
+nav .nb{font-size:13px;font-weight:600;background:var(--vert-clair);color:var(--vert);border-radius:20px;padding:1px 9px}
+nav button.ici .nb{background:rgba(255,255,255,.18);color:#fff}
+nav .bas{margin-top:auto;font-size:13px;color:var(--doux);padding:12px;line-height:1.45;border-top:1px solid var(--trait)}
+
+main{flex:1;min-width:0;padding:34px 44px 44px;overflow:auto}
+.ecran{display:none;max-width:1180px;margin:0 auto}
+.ecran.ici{display:block;animation:entree .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes entree{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ecran.ici .carte{animation:entree .55s cubic-bezier(.2,.8,.2,1) backwards}
+.ecran.ici .carte:nth-child(2){animation-delay:.06s}.ecran.ici .carte:nth-child(3){animation-delay:.12s}.ecran.ici .carte:nth-child(4){animation-delay:.18s}
+.carte{transition:box-shadow .2s, transform .2s, background-color .35s}
+#sante .carte:hover{transform:translateY(-2px)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.tete{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:24px}
+.carte{background:var(--carte);border-radius:16px;box-shadow:var(--ombre);padding:22px}
+
+/* Interrupteurs et onglets */
+.onglets{display:inline-flex;background:var(--creux);border-radius:10px;padding:3px}
+.onglets button{padding:7px 16px;border-radius:8px;font-weight:500;font-size:15px}
+.onglets button.ici{background:var(--carte);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.inter{display:inline-flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;user-select:none}
+.inter i{width:40px;height:23px;border-radius:20px;background:#CFCAC0;position:relative;transition:.15s}
+.inter i::after{content:"";position:absolute;top:2.5px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.inter input{position:absolute;opacity:0}
+.inter input:checked + i{background:var(--vert)}
+.inter input:checked + i::after{left:19px}
+.inter input:focus-visible + i{outline:2px solid var(--encre);outline-offset:2px}
+
+/* File d'attente */
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.vignette{background:var(--carte);border-radius:14px;box-shadow:var(--ombre);padding:10px;text-align:left;transition:transform .12s}
+.vignette:hover{transform:translateY(-2px)}
+.vignette .film{aspect-ratio:1/1}
+.vignette .pied{display:flex;justify-content:space-between;align-items:center;padding:10px 4px 2px;font-size:14px}
+.film{background:var(--film);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.film img{width:100%;height:100%;object-fit:contain;display:block}
+.puce{display:inline-block;font-size:13px;font-weight:600;border-radius:20px;padding:2px 10px;white-space:nowrap}
+.puce.NORMAL{background:var(--vert-clair);color:var(--vert)}
+.puce.PNEUMONIA{background:var(--orange-clair);color:var(--orange)}
+.puce.gris{background:var(--creux);color:var(--doux)}
+.vide{padding:70px 20px;text-align:center;color:var(--doux)}
+.vide b{display:block;color:var(--encre);font-size:19px;margin-bottom:6px}
+
+/* Lecture */
+.lecture{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:26px;align-items:start}
+.lecture .film{height:calc(100vh - 220px);min-height:420px;border-radius:16px;position:relative}
+.lecture .film .etiq{position:absolute;left:14px;top:12px;color:#C9D2CF;font-size:13px}
+.pile{display:flex;flex-direction:column;gap:16px}
+.avis b{font-size:21px}
+.jauge{height:12px;border-radius:8px;background:linear-gradient(90deg,var(--vert-clair),#F2ECD9 55%,var(--orange-clair));position:relative;margin:22px 0 8px}
+.jauge .seuil{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--encre)}
+.jauge .seuil::after{content:"seuil";position:absolute;top:-19px;left:-14px;font-size:11px;color:var(--doux)}
+.jauge .point{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transform:translate(-50%,-50%)}
+.bornes{display:flex;justify-content:space-between;font-size:12px;color:var(--doux)}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choix button{padding:20px 10px;border-radius:14px;font-size:19px;font-weight:650;border:2px solid transparent;transition:.12s}
+.choix kbd{display:block;font:500 12px system-ui;opacity:.7;margin-top:4px}
+.choix .n{background:var(--vert-clair);color:var(--vert-fonce)}
+.choix .n:hover{border-color:var(--vert)}
+.choix .p{background:var(--orange-clair);color:var(--orange-fonce)}
+.choix .p:hover{border-color:var(--orange)}
+.lien{color:var(--doux);text-decoration:underline;font-size:15px;padding:4px}
+.masque{background:var(--creux);border-radius:12px;padding:18px;color:var(--doux);font-size:15px}
+
+/* Santé du modèle */
+.trois{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:18px;margin-bottom:18px}
+.deux{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
+.anneau{display:flex;gap:22px;align-items:center}
+.anneau svg{width:132px;height:132px;flex:none}
+.grand{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.mesures{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.mesures div{background:var(--fond);border-radius:10px;padding:10px 12px}
+.mesures b{display:block;font-size:20px}
+.mesures span{font-size:12px;color:var(--doux)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--doux);font-size:13px;padding:6px 10px;border-bottom:1px solid var(--trait)}
+td{padding:11px 10px;border-bottom:1px solid var(--trait);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.statut{font-size:13px;font-weight:600;border-radius:20px;padding:2px 10px}
+.statut.active{background:var(--vert);color:#fff}
+.statut.archivee{background:var(--creux);color:var(--doux)}
+.statut.rejetee{background:#F6DADA;color:#9A2B2B}
+.barres{display:flex;align-items:flex-end;gap:5px;height:120px;margin-top:8px}
+.barres div{flex:1;border-radius:4px 4px 0 0;min-height:2px;transition:height .7s cubic-bezier(.2,.8,.2,1)}
+.outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px;font-size:14px;color:var(--doux)}
+.outils b{color:var(--encre);margin-right:4px}
+.outil{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--trait);background:var(--carte);border-radius:20px;padding:5px 12px;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s}
+.outil strong{color:var(--encre);font-weight:600}
+a.outil:hover{border-color:var(--vert);transform:translateY(-1px)}
+.encours{display:flex;gap:10px;align-items:center;background:var(--orange-clair);border-radius:10px;padding:10px 14px;font-size:15px;margin-top:14px}
+.rond{width:14px;height:14px;border-radius:50%;border:2.5px solid #C99A1E;border-top-color:transparent;animation:t 1s linear infinite}
+@keyframes t{to{transform:rotate(360deg)}}
+#bulle{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--encre);color:#fff;padding:12px 20px;border-radius:12px;opacity:0;transition:.2s;pointer-events:none;font-size:15px}
+#bulle.ici{opacity:1}
+@media (max-width:1000px){.lecture,.trois,.deux{grid-template-columns:1fr}.lecture .film{height:60vh}nav{width:76px}nav .txt,nav .bas,.logo span{display:none}}
+
+/* Tableau de bord */
+.quatre{display:grid;grid-template-columns:1.55fr 1.25fr 1fr 1fr;gap:18px;margin-bottom:18px}
+.large{display:grid;grid-template-columns:2.1fr 1fr;gap:18px;margin-bottom:18px}
+.tiers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px}
+.ct{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.ct h2{margin:0}
+.info{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--trait);color:var(--doux);font:600 12px/1 Georgia,serif;font-style:italic;flex:none;transition:.15s}
+.info:hover,.info:focus-visible{background:var(--encre);color:var(--fond);border-color:var(--encre)}
+svg.g{width:100%;display:block;overflow:visible}
+svg.g text{fill:var(--doux);font-size:11px}
+.pt{transition:opacity .45s, r .45s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+.pt:hover{r:7}
+.filtre .pt.hors{opacity:0;r:0;pointer-events:none}
+.zone{fill:var(--orange);opacity:.07;transition:opacity .4s}
+.filtre .zone{opacity:.16}
+.trace{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:trace 1.3s .15s cubic-bezier(.3,.7,.2,1) forwards}
+@keyframes trace{to{stroke-dashoffset:0}}
+.aire{opacity:0;animation:fondu .8s .7s forwards}
+@keyframes fondu{to{opacity:.14}}
+.legende{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--doux);margin-top:10px}
+.legende i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.mat{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;font-size:13px;align-items:stretch}
+.mat .c{border-radius:10px;padding:14px 8px;text-align:center;transition:.3s}
+.mat .c b{display:block;font-size:24px;line-height:1.1}
+.mat .t{color:var(--doux);display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 6px}
+#bulle2{position:fixed;z-index:9;max-width:290px;background:var(--encre);color:var(--fond);padding:9px 13px;border-radius:10px;font-size:13.5px;line-height:1.4;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s, transform .15s}
+#bulle2.ici{opacity:1;transform:none}
+#loupe{position:fixed;inset:0;background:rgba(8,12,11,.72);display:none;align-items:center;justify-content:center;z-index:8;animation:fondu2 .2s}
+#loupe.ici{display:flex}
+@keyframes fondu2{from{opacity:0}}
+#loupe figure{margin:0;background:var(--carte);border-radius:16px;padding:14px;max-width:min(680px,92vw);animation:entree .3s}
+#loupe img{display:block;max-width:100%;max-height:68vh;border-radius:10px;background:var(--film)}
+#loupe figcaption{padding:12px 4px 2px;font-size:15px}
+.theme{margin:0 0 10px;padding:9px 12px!important;font-size:14px;color:var(--doux)}
+@media (max-width:1100px){.quatre,.large,.tiers{grid-template-columns:1fr 1fr}}
+#sante .anneau{gap:18px}
+#sante .anneau svg{width:104px;height:104px}
+#sante .grand{font-size:30px;white-space:nowrap}
+#sante .anneau p{font-size:14px;line-height:1.45;margin-top:4px}
+#sante .mesures b{font-size:17px;white-space:nowrap}
+#sante .mesures div{padding:10px}
+
+/* Boutons et interrupteurs */
+.inter{gap:12px;font-weight:500;padding:7px 14px 7px 8px;border-radius:40px;background:var(--carte);box-shadow:inset 0 0 0 1px var(--trait);transition:box-shadow .2s, background-color .3s}
+.inter:hover{box-shadow:inset 0 0 0 1px var(--doux)}
+.inter:has(input:checked){box-shadow:inset 0 0 0 1.5px var(--vert);background:var(--vert-clair)}
+.inter i{width:46px;height:26px;border-radius:26px;background:var(--creux);transition:background-color .3s;flex:none}
+.inter i::after{top:3px;left:3px;width:20px;height:20px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:left .38s cubic-bezier(.34,1.56,.64,1), width .2s}
+.inter:active i::after{width:25px}
+.inter input:checked + i{background:var(--vert)}
+.inter input:checked + i::after{left:23px}
+.inter:active input:checked + i::after{left:18px}
+.carte .inter{background:none;box-shadow:none;padding:0}
+.onglets{position:relative;border-radius:40px;padding:4px}
+.onglets button{position:relative;z-index:1;border-radius:40px;padding:8px 20px;background:none!important;box-shadow:none!important;color:var(--doux);transition:color .25s}
+.onglets button.ici{color:var(--encre)}
+.onglets::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:40px;background:var(--carte);box-shadow:0 1px 3px rgba(0,0,0,.14);transition:transform .4s cubic-bezier(.34,1.4,.64,1)}
+.onglets:has(button:last-child.ici)::before{transform:translateX(100%)}
+.onglets button{flex:1;white-space:nowrap}
+nav button{position:relative;gap:12px;justify-content:flex-start;border-radius:12px;transition:background-color .25s, color .25s, transform .15s}
+nav button:active{transform:scale(.97)}
+nav button svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button .txt{flex:1}
+nav button.ici{box-shadow:0 6px 16px -6px rgba(0,0,0,.35)}
+.choix button{box-shadow:0 1px 0 rgba(0,0,0,.04);transition:transform .15s cubic-bezier(.34,1.56,.64,1), box-shadow .2s, border-color .2s}
+.choix button:hover{transform:translateY(-2px);box-shadow:0 10px 22px -12px rgba(0,0,0,.4)}
+.choix button:active{transform:scale(.97)}
+.theme{border-radius:40px!important;box-shadow:inset 0 0 0 1px var(--trait)}
+.theme svg{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+body.sombre .theme svg{transform:rotate(180deg)}
+.demo{font-size:14.5px;white-space:nowrap;background:var(--orange-clair)!important;color:var(--orange-fonce)!important;font-weight:600!important;border-radius:40px!important;margin-bottom:8px}
+.demo:disabled{opacity:.6;cursor:progress}
+.info{transition:transform .2s cubic-bezier(.34,1.56,.64,1), background-color .15s, color .15s}
+.info:hover{transform:scale(1.15)}
+#versions td:nth-child(-n+2){white-space:nowrap}
+#bandeau{max-width:1180px;margin:0 auto 22px;display:flex;gap:14px;align-items:center;background:var(--orange-clair);color:var(--orange-fonce);border-radius:14px;padding:10px 16px;font-size:14px;line-height:1.4}
+#bandeau[hidden]{display:none}
+#bandeau>b{flex:none;background:var(--orange);color:#fff;border-radius:20px;padding:2px 12px;font-size:12.5px;letter-spacing:.02em}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1C2A27"/><path d="M15 7v9c0 4-2 8-6 9-2 .4-3-1-3-3 0-6 3-12 6-13 1.4-.4 2 .2 2 1M17 7v9c0 4 2 8 6 9 2 .4 3-1 3-3 0-6-3-12-6-13-1.4-.4-2 .2-2 1" fill="none" stroke="#7FD8C4" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Pulmo</span>
+  </div>
+  <button data-ecran="file" class="ici"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="txt">File d’attente</span><span class="nb" id="nb-file">0</span></button>
+  <button data-ecran="lecture" ><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 8c-1.5 2-1.5 6 0 8M15 8c1.5 2 1.5 6 0 8M12 7v10"/></svg><span class="txt">Lecture</span></button>
+  <button data-ecran="sante" ><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span class="txt">Santé du modèle</span></button>
+  <button class="demo" id="demo" style="margin-top:auto" hidden title="Mode démonstration : la machine simulée envoie 15 radios"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span class="txt">Simuler un arrivage</span></button>
+  <span id="pousse" style="margin-top:auto"></span>
+  <button class="theme" id="theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg><span class="txt">Thème sombre</span></button>
+  <div class="bas" style="margin-top:0">Pulmo aide à lire les radiographies thoraciques.<br><b>La décision reste celle du médecin.</b></div>
+</nav>
+
+<main>
+  <div id="bandeau" hidden><b>Démonstration</b><span>Les radios viennent de la base publique <b>« Chest X-Ray Images (Pneumonia) »</b> (Kaggle, Kermany et al., 2018) : elles jouent le rôle de la machine. La décision du médecin simulé est <b>l’étiquette de chaque image</b> dans cette base.</span></div>
+  <!-- File d'attente -->
+  <section class="ecran ici" id="file">
+    <div class="tete">
+      <div><h1 id="file-titre">Radios à lire</h1><p class="doux" id="file-sous">Les radios où le modèle hésite le plus sont placées en premier.</p></div>
+      <div style="display:flex;gap:22px;align-items:center"><label class="inter" id="f-doute-l"><input type="checkbox" id="f-doute"><i></i>Cas douteux seulement</label><div class="onglets" id="onglets"><button data-etat="attente" class="ici">À lire</button><button data-etat="lues">Déjà lues</button></div></div>
+    </div>
+    <div class="grille" id="grille"></div>
+  </section>
+
+  <!-- Lecture -->
+  <section class="ecran" id="lecture">
+    <div class="tete">
+      <div><h1 id="lec-titre">Lecture</h1><p class="doux" id="lec-sous"></p></div>
+      <label class="inter" title="Le score reste caché tant que vous n’avez pas décidé"><input type="checkbox" id="aveugle"><i></i>Décider avant de voir le score</label>
+    </div>
+    <div id="lec-vide" class="carte vide"><b>Aucune radio à lire</b>Tout est à jour. Les nouvelles radios arriveront ici.</div>
+    <div class="lecture" id="lec-corps" hidden>
+      <div class="film"><span class="etiq" id="lec-etiq"></span><img id="lec-img" alt="Radiographie thoracique à lire"></div>
+      <div class="pile">
+        <div class="carte avis" id="avis"></div>
+        <div class="carte">
+          <label class="inter"><input type="checkbox" id="voir-cam"><i></i>Montrer où le modèle a regardé</label>
+          <p class="doux" style="font-size:14px;margin-top:10px">Les zones claires sont celles qui ont le plus poussé le score vers « pneumonie ». C’est un indice, pas une preuve.</p>
+        </div>
+        <div class="carte">
+          <h2>Votre décision</h2>
+          <div class="choix">
+            <button class="n" data-d="NORMAL">Normal<kbd>touche N</kbd></button>
+            <button class="p" data-d="PNEUMONIA">Pneumonie<kbd>touche P</kbd></button>
+          </div>
+          <p style="margin-top:12px;text-align:center"><button class="lien" id="passer">Passer à la suivante</button></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Santé du modèle -->
+  <section class="ecran" id="sante">
+    <div class="tete">
+      <div><h1>Santé du modèle</h1><p class="doux">Ce que le modèle apprend de vos décisions, et s’il reste fiable.</p></div>
+      <label class="inter" title="Ne garder que les radios où le modèle hésite, ou que le médecin a contredites"><input type="checkbox" id="s-doute"><i></i>Cas douteux seulement</label>
+    </div>
+    <div class="quatre">
+      <div class="carte"><div class="ct"><h2>Prochain entraînement</h2><button class="info" data-info="Chaque décision du médecin est une étiquette. Quand le compteur est plein, une nouvelle version du modèle est entraînée toute seule.">i</button></div><div class="anneau"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--creux)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="50" fill="none" style="stroke:var(--vert);transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)" stroke-width="12" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="314" stroke-dashoffset="314"/></svg><div><div class="grand" id="compte"></div><p class="doux" id="compte-sous"></p></div></div><div id="encours"></div></div>
+      <div class="carte"><div class="ct"><h2>Version en service</h2><button class="info" data-info="Scores mesurés sur 624 radios de test que le modèle n’a jamais vues à l’entraînement. Une nouvelle version n’entre en service que si elle ne fait pas moins bien.">i</button></div><div class="grand" id="v-nom"></div><p class="doux" id="v-date"></p><div class="mesures" id="v-mes"></div></div>
+      <div class="carte"><div class="ct"><h2>Désaccords</h2><button class="info" data-info="Part des radios où le médecin a contredit le modèle. Si elle monte durablement, les radios ont changé ou le modèle vieillit.">i</button></div><div class="grand" id="des"></div><p class="doux" id="des-sous"></p><p class="doux" style="font-size:14px;margin-top:12px" id="des-100"></p></div>
+      <div class="carte"><div class="ct"><h2>Cas douteux</h2><button class="info" data-info="Radios dont le score tombe dans la zone de doute : le modèle n’est sûr ni d’un côté ni de l’autre. Ce sont celles où la lecture du médecin compte le plus.">i</button></div><div class="grand" id="dou"></div><p class="doux" id="dou-sous"></p><p style="margin-top:12px"><button class="lien" id="dou-lire" style="padding:0">Lire ceux qui attendent</button></p></div>
+    </div>
+    <div class="large">
+      <div class="carte" id="c-nuage"><div class="ct"><h2>Chaque radio, son score</h2><button class="info" data-info="Un point = une radio, dans l’ordre d’arrivée. En haut : le modèle penche pour pneumonie. La bande colorée est la zone de doute. Cliquez sur un point pour voir la radio.">i</button></div><div id="nuage"></div>
+        <div class="legende"><span><i style="background:var(--vert)"></i>médecin : normal</span><span><i style="background:var(--orange)"></i>médecin : pneumonie</span><span><i style="background:none;border:2px solid var(--doux)"></i>pas encore lue</span><span><i style="background:none;border:2.5px solid var(--rouge)"></i>désaccord avec le modèle</span></div></div>
+      <div class="carte"><div class="ct"><h2>Le médecin face au modèle</h2><button class="info" data-info="Les cases de la diagonale sont les accords. Les deux autres sont les radios où le médecin a corrigé le modèle : ce sont les étiquettes les plus instructives pour le prochain entraînement.">i</button></div><div class="mat" id="mat"></div><p class="doux" style="font-size:13.5px;margin-top:14px" id="mat-sous"></p></div>
+    </div>
+    <div class="tiers">
+      <div class="carte"><div class="ct"><h2>Désaccords au fil des lectures</h2><button class="info" data-info="Taux de désaccord sur les 40 dernières radios lues, recalculé à chaque lecture. Les traits verticaux marquent l’arrivée d’une nouvelle version.">i</button></div><div id="g-des"></div></div>
+      <div class="carte"><div class="ct"><h2>Progression des versions</h2><button class="info" data-info="Scores de chaque version sur le test figé. Un point creux est une version rejetée par le garde-fou.">i</button></div><div id="g-ver"></div><div class="legende"><span><i style="background:var(--encre)"></i>AUC</span><span><i style="background:var(--vert)"></i>sensibilité</span><span><i style="background:var(--orange)"></i>spécificité</span></div></div>
+      <div class="carte"><div class="ct"><h2>Répartition des scores</h2><button class="info" data-info="Scores des 500 dernières radios. Un bon modèle est sûr de lui : beaucoup de scores près de 0 et de 1, peu au milieu.">i</button></div><div class="barres" id="barres"></div><div class="bornes"><span>0 · normal</span><span id="seuil-txt"></span><span>1 · pneumonie</span></div></div>
+    </div>
+    <div class="carte"><div class="ct"><h2>Historique des versions</h2></div><table><thead><tr><th>Version</th><th>Données</th><th class="n">AUC</th><th class="n">Sensibilité</th><th class="n">Spécificité</th><th>Résultat</th><th>Décision du garde-fou</th></tr></thead><tbody id="versions"></tbody></table></div>
+    <div id="outils"></div>
+  </section>
+</main>
+<div id="bulle" role="status"></div>
+<div id="bulle2" role="tooltip"></div>
+<div id="loupe"><figure><img alt="Radiographie"><figcaption></figcaption></figure></div>
+
+<script>
+const $ = s => document.querySelector(s), api = (u, o) => fetch(u, o).then(r => r.json());
+const NOM = {NORMAL: "Normal", PNEUMONIA: "Pneumonie"};
+const pct = x => (100 * x).toFixed(1).replace(".", ",") + " %";
+const heure = t => new Date(t).toLocaleString("fr-FR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+let ecran = "file", etat = "attente", courante = null, passees = new Set();
+
+function bulle(t){const b = $("#bulle"); b.textContent = t; b.classList.add("ici"); clearTimeout(bulle.t); bulle.t = setTimeout(() => b.classList.remove("ici"), 2600)}
+function aller(e){ecran = e; document.querySelectorAll("nav button[data-ecran]").forEach(b => b.classList.toggle("ici", b.dataset.ecran === e)); document.querySelectorAll(".ecran").forEach(s => s.classList.toggle("ici", s.id === e)); rafraichir()}
+document.querySelectorAll("nav button[data-ecran]").forEach(b => b.onclick = () => aller(b.dataset.ecran));
+document.querySelectorAll("#onglets button").forEach(b => b.onclick = () => {etat = b.dataset.etat; document.querySelectorAll("#onglets button").forEach(x => x.classList.toggle("ici", x === b)); file()});
+
+async function file(){
+  const l = await api(`/api/radios?etat=${etat}&limite=48&douteux=${$('#f-doute').checked ? 1 : 0}`), g = $("#grille");
+  $("#file-titre").textContent = etat === "attente" ? "Radios à lire" : "Radios déjà lues";
+  $("#file-sous").textContent = etat === "attente" ? "Les radios où le modèle hésite le plus sont placées en premier." : "Vos décisions les plus récentes. Elles serviront au prochain entraînement.";
+  if(!l.length){g.innerHTML = `<div class="carte vide" style="grid-column:1/-1"><b>${etat === "attente" ? "Aucune radio à lire" : "Aucune décision pour l’instant"}</b>${etat === "attente" ? "Tout est à jour." : "Les radios lues apparaîtront ici."}</div>`; return}
+  const cache = $("#aveugle").checked && etat === "attente";
+  g.innerHTML = l.map(r => `<button class="vignette" data-id="${r.id}"><div class="film"><img loading="lazy" src="/api/radios/${r.id}/image" alt="Radio ${r.id}"></div><div class="pied"><span class="doux">n° ${r.id} · ${heure(r.decision ? r.decidee_le : r.recue_le)}</span>${
+    r.decision ? `<span class="puce ${r.decision}">${NOM[r.decision]}</span>` : cache ? `<span class="puce gris">à lire</span>` : `<span class="puce ${r.avis_modele}">${r.score.toFixed(2).replace(".", ",")}</span>`}</div>${
+    r.decision ? `<div class="pied" style="padding-top:0"><span class="doux">modèle : ${NOM[r.avis_modele]}</span><span class="doux">${r.accord ? "d’accord" : "<b style='color:var(--orange)'>désaccord</b>"}</span></div>` : ""}</button>`).join("");
+  g.querySelectorAll(".vignette").forEach(v => v.onclick = () => {if(etat === "attente"){courante = +v.dataset.id; aller("lecture")}});
+}
+
+async function lecture(force){
+  const l = await api("/api/radios?etat=attente&limite=60");
+  $("#nb-file").textContent = l.length >= 60 ? "60+" : l.length;
+  let r = l.find(x => x.id === courante);
+  if(!r || force) r = l.find(x => !passees.has(x.id)) || l[0];
+  if(!r){$("#lec-corps").hidden = true; $("#lec-vide").hidden = false; $("#lec-sous").textContent = ""; courante = null; return}
+  $("#lec-corps").hidden = false; $("#lec-vide").hidden = true;
+  if(courante !== r.id || force){courante = r.id; $("#voir-cam").checked = false}
+  $("#lec-sous").textContent = `Radio n° ${r.id} · reçue de « ${r.source} » le ${heure(r.recue_le)}`;
+  $("#lec-etiq").textContent = $("#voir-cam").checked ? "Carte du modèle (Grad-CAM)" : "";
+  const src = `/api/radios/${r.id}/${$("#voir-cam").checked ? "gradcam" : "image"}`;
+  if(!$("#lec-img").src.endsWith(src)) $("#lec-img").src = src;
+  const a = $("#avis");
+  if($("#aveugle").checked){a.innerHTML = `<h2>Avis du modèle</h2><div class="masque">Le score est caché. Il s’affichera après votre décision, pour que vous ne soyez pas influencé.</div>`; return}
+  const c = r.avis_modele === "PNEUMONIA" ? "var(--orange)" : "var(--vert)";
+  a.innerHTML = `<h2>Avis du modèle <span class="doux" style="font-weight:400">· version ${r.version_modele}</span></h2>
+    <p>Le modèle penche pour</p><b style="color:${c}">${NOM[r.avis_modele]}</b>
+    <div class="jauge"><div class="seuil" style="left:${100 * r.seuil}%"></div><div class="point" style="left:${100 * r.score}%;background:${c}"></div></div>
+    <div class="bornes"><span>0 · normal</span><span>score ${r.score.toFixed(2).replace(".", ",")}</span><span>1 · pneumonie</span></div>
+    <p class="doux" style="font-size:14px;margin-top:12px">${Math.abs(r.score - r.seuil) < .1 ? "Le score est proche du seuil : le modèle hésite, votre lecture compte double." : "C’est une aide. La décision vous appartient."}</p>`;
+}
+
+async function decider(d){
+  if(courante == null) return;
+  const r = await api(`/api/radios/${courante}/decision`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({decision: d, a_l_aveugle: $("#aveugle").checked})});
+  bulle(`Radio n° ${r.id} enregistrée : ${NOM[r.decision]}. ` + (r.accord ? "Le modèle était d’accord." : `Le modèle disait ${NOM[r.avis_modele]} (score ${r.score.toFixed(2).replace(".", ",")}).`));
+  lecture(true);
+}
+document.querySelectorAll(".choix button").forEach(b => b.onclick = () => decider(b.dataset.d));
+$("#passer").onclick = () => {passees.add(courante); lecture(true)};
+$("#voir-cam").onchange = () => lecture();
+$("#aveugle").onchange = () => rafraichir();
+$("#f-doute").onchange = () => file();
+document.addEventListener("keydown", e => {if(ecran !== "lecture" || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(); if(k === "n") decider("NORMAL"); if(k === "p") decider("PNEUMONIA")});
+
+// ----- Tableau de bord -----
+const virg = (x, n = 2) => x.toFixed(n).replace(".", ",");
+function compter(el, v, fmt){                       // les nombres montent jusqu'à leur valeur
+  const de = el._v ?? 0; if(de === v){el.textContent = fmt(v); return} el._v = v;
+  const t0 = performance.now(), pas = t => {const k = Math.min((t - t0) / 700, 1), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(de + (v - de) * e); if(k < 1) requestAnimationFrame(pas)};
+  requestAnimationFrame(pas);
+}
+const b2 = $("#bulle2");
+function infobulle(e, html){b2.innerHTML = html; b2.classList.add("ici"); const r = b2.getBoundingClientRect(); b2.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - r.width - 8)) + "px"; b2.style.top = Math.max(8, e.clientY - r.height - 12) + "px"}
+document.addEventListener("mouseover", e => {const i = e.target.closest("[data-info]"); if(i) infobulle(e, i.dataset.info)});
+document.addEventListener("mousemove", e => {const i = e.target.closest("[data-info]"); if(i) infobulle(e, i.dataset.info)});
+document.addEventListener("mouseout", e => {if(e.target.closest("[data-info]")) b2.classList.remove("ici")});
+document.addEventListener("focusin", e => {const i = e.target.closest(".info"); if(i){const r = i.getBoundingClientRect(); infobulle({clientX: r.left, clientY: r.top}, i.dataset.info)}});
+document.addEventListener("focusout", () => b2.classList.remove("ici"));
+$("#loupe").onclick = () => $("#loupe").classList.remove("ici");
+document.addEventListener("keydown", e => {if(e.key === "Escape") $("#loupe").classList.remove("ici")});
+$("#theme").onclick = () => {document.body.classList.toggle("sombre"); localStorage.pulmoTheme = document.body.classList.contains("sombre") ? "sombre" : ""; $("#theme .txt").textContent = localStorage.pulmoTheme ? "Thème clair" : "Thème sombre"};
+if(localStorage.pulmoTheme){document.body.classList.add("sombre"); $("#theme .txt").textContent = "Thème clair"}
+$("#s-doute").onchange = () => {$("#c-nuage").classList.toggle("filtre", $("#s-doute").checked)};
+$("#dou-lire").onclick = () => {$("#f-doute").checked = true; aller("file")};
+
+let pts = [], signature = "";
+function nuage(s){
+  const W = 760, H = 250, g = 34, d = 8, hx = W - g - d, y = v => 10 + (1 - v) * (H - 34), n = pts.length, x = i => g + (n < 2 ? hx / 2 : i * hx / (n - 1));
+  const [lo, hi] = s.zone_doute; let o = `<svg class="g" viewBox="0 0 ${W} ${H}">`;
+  o += `<rect class="zone" x="${g}" y="${y(hi)}" width="${hx}" height="${y(lo) - y(hi)}" rx="4"/>`;
+  [0, .5, 1].forEach(v => o += `<line x1="${g}" x2="${W - d}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--trait)"/><text x="${g - 8}" y="${y(v) + 4}" text-anchor="end">${virg(v, 1)}</text>`);
+  o += `<line x1="${g}" x2="${W - d}" y1="${y(s.seuil_decision)}" y2="${y(s.seuil_decision)}" style="stroke:var(--encre)" stroke-dasharray="5 4"/><text x="${W - d}" y="${y(s.seuil_decision) - 5}" text-anchor="end" style="fill:var(--encre)">seuil ${virg(s.seuil_decision)}</text><text x="${g + 6}" y="${y(lo) - 6}" style="fill:var(--orange)">zone de doute</text>`;
+  pts.forEach((p, i) => {if(i && p.version_modele !== pts[i - 1].version_modele) o += `<line x1="${x(i)}" x2="${x(i)}" y1="6" y2="${H - 22}" style="stroke:var(--doux)" stroke-dasharray="2 4"/><text x="${x(i) + 5}" y="${H - 6}">version ${p.version_modele}</text>`});
+  pts.forEach((p, i) => {
+    const des = p.decision && p.decision !== p.avis_modele, dou = p.score >= lo && p.score <= hi, c = p.decision === "NORMAL" ? "var(--vert)" : "var(--orange)";
+    o += `<circle class="pt${des || dou ? "" : " hors"}" data-i="${i}" cx="${x(i)}" cy="${y(p.score)}" r="${des ? 5.5 : 4}" style="fill:${p.decision ? c : "var(--carte)"};stroke:${des ? "var(--rouge)" : p.decision ? "var(--carte)" : "var(--doux)"};stroke-width:${des ? 2.5 : p.decision ? 1 : 1.8};opacity:${des || dou ? 1 : .55}"/>`});
+  $("#nuage").innerHTML = o + `<text x="${g}" y="${H - 6}">radios, de la plus ancienne à la plus récente</text></svg>`;
+  $("#nuage").querySelectorAll(".pt").forEach(c => {const p = pts[+c.dataset.i];
+    const t = `<b>Radio n° ${p.id}</b> · score ${virg(p.score)}<br>modèle : ${NOM[p.avis_modele]} (version ${p.version_modele})<br>médecin : ${p.decision ? NOM[p.decision] : "pas encore lue"}`;
+    c.onmousemove = e => infobulle(e, t); c.onmouseout = () => b2.classList.remove("ici");
+    c.onclick = () => {b2.classList.remove("ici"); if(!p.decision){courante = p.id; aller("lecture")} else {$("#loupe img").src = `/api/radios/${p.id}/image`; $("#loupe figcaption").innerHTML = t.replace(/<br>/g, " · "); $("#loupe").classList.add("ici")}}});
+}
+function courbe(el, series, {min = 0, max = 1, marques = [], fmt = v => pct(v), etiq = []} = {}){
+  const W = 380, H = 170, g = 40, d = 12, b = 22, n = Math.max(...series.map(s => s.v.length)), x = i => g + (n < 2 ? (W - g - d) / 2 : i * (W - g - d) / (n - 1)), y = v => 8 + (1 - (v - min) / (max - min)) * (H - b - 8);
+  let o = `<svg class="g" viewBox="0 0 ${W} ${H}">`;
+  [min, (min + max) / 2, max].forEach(v => o += `<line x1="${g}" x2="${W - d}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--trait)"/><text x="${g - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`);
+  marques.forEach(m => o += `<line x1="${x(m.i)}" x2="${x(m.i)}" y1="6" y2="${H - b}" style="stroke:var(--doux)" stroke-dasharray="2 4"/><text x="${x(m.i) + 4}" y="14">${m.t}</text>`);
+  series.forEach(s => {if(!s.v.length) return; const p = s.v.map((v, i) => `${x(i)},${y(v)}`);
+    if(s.aire) o += `<path class="aire" d="M${x(0)},${y(min)} L${p.join(" L")} L${x(s.v.length - 1)},${y(min)} Z" style="fill:${s.c}"/>`;
+    if(s.v.length > 1) o += `<path class="trace" pathLength="1" d="M${p.join(" L")}" style="stroke:${s.c}"/>`;
+    if(s.points) s.v.forEach((v, i) => o += `<circle cx="${x(i)}" cy="${y(v)}" r="5" data-info="${s.nom} : <b>${fmt(v)}</b><br>${etiq[i] || ""}" style="fill:${s.creux && s.creux[i] ? "var(--carte)" : s.c};stroke:${s.c};stroke-width:2"/>`)});
+  etiq.forEach((t, i) => o += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle">${t.split("<")[0]}</text>`);
+  el.innerHTML = o + "</svg>";
+}
+async function sante(){
+  const s = await api("/api/sante"), v = s.version_active, n = s.pretes_pour_entrainement, N = s.seuil_reentrainement, fr = x => Math.round(x).toLocaleString("fr-FR");
+  $("#nb-file").textContent = s.en_attente >= 60 ? "60+" : s.en_attente;
+  $("#arc").setAttribute("stroke-dashoffset", 314 * (1 - Math.min(n / N, 1)));
+  compter($("#compte"), n, x => `${fr(x)} / ${fr(N)}`);
+  $("#compte-sous").textContent = n >= N ? "Seuil atteint." : `radios étiquetées. Encore ${fr(N - n)} avant d’entraîner une nouvelle version.`;
+  $("#encours").innerHTML = s.entrainement_en_cours ? `<div class="encours"><span class="rond"></span><span><b>Entraînement en cours.</b> ${s.etape_entrainement || ""}</span></div>` : "";
+  const o = s.outils || {}, lien = (ok, nom, role, url) => ok ? (url ? `<a class="outil" href="${url}" target="_blank" rel="noopener"><strong>${nom}</strong>${role} ↗</a>` : `<span class="outil"><strong>${nom}</strong>${role}</span>`) : "";
+  $("#outils").innerHTML = (o.prefect || o.mlflow || o.onnx || o.dvc) ? `<div class="outils"><b>Chaîne MLOps</b>${lien(o.onnx, "ONNX Runtime", "calcule les scores")}${lien(o.prefect, "Prefect", "orchestre l’entraînement", `http://${location.hostname}:4200/runs`)}${lien(o.dvc, "DVC", "versionne chaque lot")}${lien(o.mlflow, "MLflow", "suit et enregistre les versions", `http://${location.hostname}:5000/#/models/pulmo-mobilenetv2`)}</div>` : "";
+  $("#v-nom").textContent = `Version ${v.id}`; $("#v-date").textContent = `en service depuis le ${heure(v.creee_le)}`;
+  $("#v-mes").innerHTML = [["AUC", virg(v.auc, 3)], ["Sensibilité", pct(v.sensibilite)], ["Spécificité", pct(v.specificite)]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join("");
+  s.lues ? compter($("#des"), 100 * s.desaccords / s.lues, x => virg(x, 1) + " %") : $("#des").textContent = "–";
+  $("#des-sous").textContent = s.lues ? `${s.desaccords} désaccords sur ${fr(s.lues)} radios lues.` : "Aucune radio lue pour l’instant.";
+  $("#des-100").innerHTML = s.par_version.map(p => `Version ${p.version} : <b>${pct(p.desaccords / p.lues)}</b> sur ${p.lues}`).join("<br>");
+  compter($("#dou"), s.douteux, fr);
+  $("#dou-sous").textContent = s.total ? `soit ${pct(s.douteux / s.total)} des radios reçues. ${s.douteux_en_attente} attendent une lecture.` : "";
+  $("#dou-lire").hidden = !s.douteux_en_attente;
+  const M = k => s.matrice[k] || 0, cel = (k, ok) => `<div class="c" style="background:var(${ok ? "--vert-clair" : "--orange-clair"});color:var(${ok ? "--vert-fonce" : "--orange-fonce"})" data-info="${ok ? "Accord" : "Le médecin a corrigé le modèle"}"><b>${M(k)}</b>${ok ? "accord" : "corrigé"}</div>`;
+  $("#mat").innerHTML = `<span></span><div class="t">médecin :<br>Normal</div><div class="t">médecin :<br>Pneumonie</div><div class="t">modèle :<br>Normal</div>${cel("NORMAL_NORMAL", 1)}${cel("NORMAL_PNEUMONIA", 0)}<div class="t">modèle :<br>Pneumonie</div>${cel("PNEUMONIA_NORMAL", 0)}${cel("PNEUMONIA_PNEUMONIA", 1)}`;
+  $("#mat-sous").textContent = s.lues ? `Le modèle a alerté à tort ${M("PNEUMONIA_NORMAL")} fois et manqué ${M("NORMAL_PNEUMONIA")} pneumonie${M("NORMAL_PNEUMONIA") > 1 ? "s" : ""} que le médecin a vue${M("NORMAL_PNEUMONIA") > 1 ? "s" : ""}.` : "";
+  $("#versions").innerHTML = s.versions.map(x => `<tr><td><b>Version ${x.id}</b><br><span class="doux" style="font-size:13px">${heure(x.creee_le)}</span></td><td>${x.nouvelles ? `${x.nouvelles} nouvelles<br><span class="doux" style="font-size:13px">+ ${x.anciennes} anciennes</span>` : `<span class="doux">notebook</span>`}</td><td class="n">${virg(x.auc, 4)}</td><td class="n">${pct(x.sensibilite)}</td><td class="n">${pct(x.specificite)}</td><td><span class="statut ${x.statut}">${{active: "en service", archivee: "remplacée", rejetee: "rejetée"}[x.statut]}</span></td><td class="doux" style="font-size:14px">${(x.note || "").replace(/(\d)\.(\d)/g, "$1,$2")}</td></tr>`).join("");
+  const m = Math.max(...s.histogramme_scores, 1), [lo, hi] = s.zone_doute;
+  if(!$("#barres").children.length) $("#barres").innerHTML = s.histogramme_scores.map(() => `<div style="height:0"></div>`).join("");
+  requestAnimationFrame(() => [...$("#barres").children].forEach((e, i) => {const h = s.histogramme_scores[i]; e.style.height = 100 * h / m + "%"; e.style.background = (i + .5) / 10 >= s.seuil_decision ? "var(--orange)" : "var(--vert)"; e.style.opacity = $("#s-doute").checked && !((i + 1) / 10 > lo && i / 10 < hi) ? .2 : 1; e.dataset.info = `<b>${h}</b> radios entre ${virg(i / 10, 1)} et ${virg((i + 1) / 10, 1)}`}));
+  $("#seuil-txt").textContent = `seuil ${virg(s.seuil_decision)}`;
+  // Les courbes ne sont redessinées que si les données ont changé, pour ne pas rejouer les animations.
+  pts = await api("/api/points?limite=600");
+  const sig = pts.length + "|" + pts.filter(p => p.decision).length + "|" + s.versions.length + "|" + document.body.className;
+  if(sig === signature) return; signature = sig;
+  nuage(s);
+  const lus = pts.filter(p => p.decision), F = 40, taux = [], marques = [];
+  lus.forEach((p, i) => {if(i >= 9){const f = lus.slice(Math.max(0, i - F + 1), i + 1); taux.push(f.filter(q => q.decision !== q.avis_modele).length / f.length); if(i > 9 && p.version_modele !== lus[i - 1].version_modele) marques.push({i: taux.length - 1, t: "v" + p.version_modele})}});
+  taux.length > 1 ? courbe($("#g-des"), [{v: taux, c: "var(--rouge)", aire: true, nom: "Désaccords"}], {max: Math.max(.1, Math.ceil(Math.max(...taux) * 20) / 20), marques}) : $("#g-des").innerHTML = `<p class="doux" style="padding:50px 0;text-align:center">La courbe apparaît après 10 lectures.</p>`;
+  const vs = [...s.versions].reverse(), bas = Math.floor(Math.min(...vs.map(x => x.specificite)) * 10) / 10, creux = vs.map(x => x.statut === "rejetee");
+  courbe($("#g-ver"), [{v: vs.map(x => x.auc), c: "var(--encre)", points: 1, creux, nom: "AUC"}, {v: vs.map(x => x.sensibilite), c: "var(--vert)", points: 1, creux, nom: "Sensibilité"}, {v: vs.map(x => x.specificite), c: "var(--orange)", points: 1, creux, nom: "Spécificité"}], {min: bas, max: 1, etiq: vs.map(x => `version ${x.id}<br>${{active: "en service", archivee: "remplacée", rejetee: "rejetée"}[x.statut]}`)});
+}
+
+function rafraichir(){({file, lecture, sante})[ecran](); if(ecran === "file") api("/api/sante").then(s => $("#nb-file").textContent = s.en_attente >= 60 ? "60+" : s.en_attente)}
+// Mode démonstration : un bouton remplace le terminal pour faire arriver des radios.
+api("/api/demo").then(d => {if(!d.actif) return; $("#demo").hidden = false; $("#bandeau").hidden = false; $("#pousse").remove()});
+$("#demo").onclick = async () => {$("#demo").disabled = true; await fetch("/api/demo/arrivage?n=15&medecin=1", {method: "POST"}); bulle("15 radios arrivent de la machine…");
+  const t = setInterval(async () => {const d = await api("/api/demo"); if(!d.en_cours){clearInterval(t); $("#demo").disabled = false; bulle("Arrivage terminé.")}}, 1000)};
+rafraichir(); setInterval(rafraichir, 2500);
+</script>
+</body>
+</html>

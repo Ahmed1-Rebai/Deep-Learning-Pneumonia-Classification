@@ -1,0 +1,44 @@
+# Large dataset (downloaded automatically from Kaggle by the notebook)
+chest_xray/
+*.zip
+chest-xray-pneumonia.zip
+
+# Presentations, oral scripts, course handout & rehearsal artifacts (kept local only)
+*.pptx
+Projet.pdf
+DEMO.md
+ETAPES_DU_PROJET.md
+docs/construire_presentation*.py
+docs/restructurer_presentation.py
+docs/SCRIPT_*.md
+video_demo/
+plateforme/captures/
+
+# Local AI / MCP tooling
+.agents/
+.mcp.json
+.playwright-mcp/
+
+# Python / Jupyter caches & environments
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.virtual_documents/
+.venv/
+venv/
+env/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Pulmo runtime data & MLOps state (recreated locally at launch)
+plateforme/donnees/
+plateforme/donnees_demo_prete/
+plateforme/mlops/
+plateforme/.dvc/cache/
+plateforme/.dvc/tmp/
+plateforme/lots/*/
